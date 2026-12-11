@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Painel - Harpa Serv</title>
+  <style>
+    body { font-family: sans-serif; background: #121214; color: #fff; padding: 2rem; max-width: 800px; margin: auto; }
+    .box { background: #202024; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; }
+    button { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-right: 8px; }
+    .start { background: #04d361; color: #000; }
+    .restart { background: #fba94c; color: #000; }
+    .stop { background: #f75a68; color: #fff; }
+    .admin-btn { background: #8257e5; color: #fff; text-decoration: none; padding: 10px 15px; border-radius: 4px; display: inline-block; }
+    input { padding: 8px; border-radius: 4px; border: none; margin-right: 5px; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 8px; border-bottom: 1px solid #323238; }
+  </style>
+</head>
+<body>
+  <div style="display: flex; justify-content: space-between; align-items: center;">
+    <h1>Controle - Harpa Serv</h1>
+    <button onclick="logout()" style="background:#323238; color:#fff;">Sair</button>
+  </div>
+
+  <!-- Área Exclusiva do Admin -->
+  <div id="adminArea" class="box" style="display: none; border: 1px solid #8257e5;">
+    <h3>Área do Administrador</h3>
+    <p><a href="https://enxadahost.com" target="_blank" class="admin-btn">Abrir Painel Oficial EnxadaHost ↗</a></p>
+    <h4>Criar Login para Amigo</h4>
+    <input type="text" id="newUser" placeholder="Novo usuário">
+    <input type="password" id="newPass" placeholder="Senha">
+    <button onclick="createUser()" class="start">Criar Usuário</button>
+    <p id="adminMsg"></p>
+  </div>
+
+  <!-- Controles do Servidor -->
+  <div class="box">
+    <h3>Energia do Servidor</h3>
+    <button class="start" onclick="power('start')">Iniciar</button>
+    <button class="restart" onclick="power('restart')">Reiniciar</button>
+    <button class="stop" onclick="power('stop')">Parar</button>
+    <p id="powerMsg"></p>
+  </div>
+
+  <!-- Arquivos -->
+  <div class="box">
+    <h3>Arquivos (Raiz)</h3>
+    <button onclick="loadFiles()" style="background:#323238; color:#fff; margin-bottom:10px;">Atualizar Lista</button>
+    <ul id="fileList"></ul>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+    if (!token) window.location.href = '/';
+
+    if (role === 'admin') {
+      document.getElementById('adminArea').style.display = 'block';
+    }
+
+    async function power(signal) {
+      const res = await fetch('/api/server/power', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ signal })
+      });
+      const data = await res.json();
+      document.getElementById('powerMsg').innerText = data.message || data.error;
+    }
+
+    async function loadFiles() {
+      const res = await fetch('/api/server/files?dir=/', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const files = await res.json();
+      const list = document.getElementById('fileList');
+      list.innerHTML = '';
+      if (Array.isArray(files)) {
+        files.forEach(f => {
+          list.innerHTML += `<li>${f.isFile ? '📄' : '📁'} ${f.name}</li>`;
+        });
+      }
+    }
+
+    async function createUser() {
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ username: document.getElementById('newUser').value, password: document.getElementById('newPass').value })
+      });
+      const data = await res.json();
+      document.getElementById('adminMsg').innerText = data.message || data.error;
+    }
+
+    function logout() {
+      localStorage.clear();
+      window.location.href = '/';
+    }
+
+    loadFiles();
+  </script>
+</body>
+</html>

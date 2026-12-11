@@ -1,6 +1,6 @@
 {
   "version": 2,
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/harpa-serv.js" }
+    { "source": "/(.*)", "destination": "/harpa-serv.js" }
   ]
 }
